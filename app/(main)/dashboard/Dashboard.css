@@ -362,3 +362,29 @@
 @media (prefers-reduced-motion: reduce) {
     .hero-orb, .icon-pulse, .ai-narrative-box::before { animation: none; }
 }
+
+/* Tambahan gaya untuk tombol di Popup Selamat Datang */
+.welcome-card .btn-primary {
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'Poppins', sans-serif;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+    margin-top: 10px;
+}
+
+.welcome-card .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.6);
+    filter: brightness(1.1);
+}
+
+.welcome-card .btn-primary:active {
+    transform: scale(0.96);
+}

@@ -5,11 +5,11 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import axios from 'axios';
 import fs from 'fs';
 import path from 'path';
+import os from 'os'; // <-- PENTING UNTUK VERCEL
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
-const DS_API_URL = process.env.DS_API_URL || 'http://localhost:3000/api/py';
-
+// Default ke gemini-1.5-flash jika env tidak diset
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
 
 // 1. Definisikan Tool yang bisa dipakai AI
 const tools: any = [{
@@ -33,7 +33,7 @@ const tools: any = [{
 }];
 
 // 2. Fungsi Eksekusi Tool
-async function executeTool(toolName: string, args: any = {}) {
+async function executeTool(toolName: string, args: any = {}, dsApiUrl: string) {
     try {
         if (toolName === "get_keuangan_summary") {
             const [income]: any = await dbPool.query("SELECT SUM(amount) as total FROM transactions WHERE type = 'pemasukan'");
@@ -45,23 +45,23 @@ async function executeTool(toolName: string, args: any = {}) {
             return JSON.stringify(rows);
         }
         if (toolName === "prediksi_pendapatan") {
-            // Tambahkan timeout 5 detik agar tidak menggantung jika Python mati
-            const res = await axios.get(`${DS_API_URL}/forecast`, { 
+            // Gunakan dsApiUrl dinamis yang dilempar dari parent function
+            const res = await axios.get(`${dsApiUrl}/forecast`, { 
                 params: { horizon: args.horizon_hari || 14 },
-                timeout: 5000 
+                timeout: 15000 // Naikkan timeout karena Vercel butuh waktu lebih untuk Python
             });
             return JSON.stringify(res.data);
         }
         return JSON.stringify({ error: 'Tool tidak dikenal' });
     } catch (error: any) {
         console.error("Tool Error:", error.message);
-        return JSON.stringify({ error: 'Gagal mengambil data. Pastikan server Python menyala.' });
+        return JSON.stringify({ error: 'Gagal mengambil data dari AI Engine.' });
     }
 }
 
 // 3. Loop Agent (Menjalankan Tool berulang jika perlu)
-async function runAgent(model: any, history: any[], message: string, maxRounds = 3) {
-    const contents = history.map(c => ({ role: c.role, parts: [...c.parts] }));
+async function runAgent(model: any, history: any[], message: string, dsApiUrl: string, maxRounds = 3) {
+    const contents = history.map((c: any) => ({ role: c.role, parts: [...c.parts] }));
     const last = contents[contents.length - 1];
     if (last && last.role === 'user') last.parts.push({ text: message });
     else contents.push({ role: 'user', parts: [{ text: message }] });
@@ -79,7 +79,7 @@ async function runAgent(model: any, history: any[], message: string, maxRounds =
         contents.push({ role: 'model', parts: response.candidates[0].content.parts });
 
         const responseParts = await Promise.all(calls.map(async (call: any) => {
-            const raw = await executeTool(call.name, call.args || {});
+            const raw = await executeTool(call.name, call.args || {}, dsApiUrl);
             let parsed;
             try { parsed = JSON.parse(raw); } catch (e) { parsed = { result: raw }; }
             return { functionResponse: { name: call.name, response: { result: parsed } } };
@@ -98,14 +98,19 @@ export async function POST(request: Request) {
     try {
         const { sessionId, message, userName } = await request.json();
 
+        // Deteksi Base URL (localhost atau Vercel)
+        const host = request.headers.get('host');
+        const protocol = host?.includes('localhost') || host?.includes('127.0.0.1') ? 'http' : 'https';
+        const DS_API_URL = process.env.DS_API_URL || `${protocol}://${host}/api/py`;
+
         // Simpan pesan user
         await dbPool.query('INSERT INTO chat_messages (session_id, role, content) VALUES (?, "user", ?)', [sessionId, message]);
 
         // Ambil history
         const [history]: any = await dbPool.query('SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC', [sessionId]);
         
-        // Ambil data bisnis
-        const JSON_FILE = path.join(process.cwd(), 'insights.json');
+        // Ambil data bisnis dari folder TEMP (Aman untuk Vercel)
+        const JSON_FILE = path.join(os.tmpdir(), 'insights.json');
         let dataBisnis = "Belum ada data analisis.";
         if (fs.existsSync(JSON_FILE)) {
             const json = JSON.parse(fs.readFileSync(JSON_FILE, 'utf-8'));
@@ -128,7 +133,7 @@ export async function POST(request: Request) {
         }));
 
         // Jalankan Agent
-        const aiResponse = await runAgent(model, formattedHistory, message);
+        const aiResponse = await runAgent(model, formattedHistory, message, DS_API_URL);
 
         // Simpan balasan AI
         await dbPool.query('INSERT INTO chat_messages (session_id, role, content) VALUES (?, "assistant", ?)', [sessionId, aiResponse]);
