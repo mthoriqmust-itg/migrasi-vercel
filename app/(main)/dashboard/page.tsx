@@ -40,8 +40,8 @@ const shortRp = (v: number) => {
     return `${v}`;
 };
 
-const container = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
-const item = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } } };
+const container: any = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
+const item: any = { hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } } };
 
 function HeroBackground() {
     return (
