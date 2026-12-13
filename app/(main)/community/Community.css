@@ -1,0 +1,414 @@
+/* --- SCROLLBAR ELEGAN --- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* --- WARNA TEMA BARU (Kuning-Oranye) --- */
+.community-layout {
+    --com-grad: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+    --com-accent: #ea580c;
+    --com-soft: rgba(245, 158, 11, 0.15);
+    
+    display: grid; grid-template-columns: 1fr 350px; gap: 24px;
+    align-items: start; max-width: 1200px; margin: 0 auto;
+    width: 100%;
+    /* overflow-x: hidden; <--- DIHAPUS KARENA INI MEMBUAT STICKY GAGAL DI BEBERAPA BROWSER */
+}
+
+/* --- KOLOM KIRI (FEED) --- */
+.community-feed { display: flex; flex-direction: column; gap: 20px; min-width: 0; width: 100%; }
+.create-post-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 8px; }
+.create-post-card .post-header { display: flex; gap: 12px; margin-bottom: 12px; }
+
+/* --- REACT QUILL STYLING --- */
+.quill-wrapper { flex: 1; min-width: 0; background: var(--bg-body); border-radius: 12px; overflow: hidden; }
+.ql-toolbar.ql-snow { border: none !important; border-bottom: 1px solid var(--border-color) !important; background: var(--bg-body); }
+.ql-container.ql-snow { border: none !important; font-family: 'Poppins', sans-serif; font-size: 14px; color: var(--text-main); min-height: 80px; }
+.ql-editor { min-height: 80px; }
+.ql-editor.ql-blank::before { color: var(--text-muted) !important; font-style: normal; }
+[data-theme="dark"] .ql-snow .ql-stroke { stroke: var(--text-main); }
+[data-theme="dark"] .ql-snow .ql-fill { fill: var(--text-main); }
+[data-theme="dark"] .ql-snow .ql-picker { color: var(--text-main); }
+[data-theme="dark"] .ql-snow .ql-picker-options { background: var(--bg-card); border-color: var(--border-color); }
+[data-theme="dark"] .ql-toolbar.ql-snow .ql-picker.ql-expanded .ql-picker-label { border-color: var(--border-color); }
+
+.post-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 12px; flex-wrap: wrap; gap: 10px; }
+.type-select { padding: 6px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); font-family: 'Poppins', sans-serif; outline: none; cursor: pointer; }
+
+/* --- POST CARDS --- */
+.post-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 8px; margin-bottom: 20px; transition: 0.3s; width: 100%; box-sizing: border-box; }
+.post-card.is-announcement { border: 2px solid #f59e0b; box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); animation: pulseBorder 2s infinite alternate; }
+@keyframes pulseBorder { from { box-shadow: 0 0 10px rgba(245, 158, 11, 0.1); border-color: #f59e0b; } to { box-shadow: 0 0 25px rgba(245, 158, 11, 0.4); border-color: #fbbf24; } }
+.announcement-banner { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #fff; font-weight: 800; font-size: 12px; padding: 6px 12px; border-radius: 8px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; letter-spacing: 1px; }
+.megaphone-icon { animation: swing 1s infinite ease-in-out; }
+@keyframes swing { 0% { transform: rotate(0); } 50% { transform: rotate(15deg); } 100% { transform: rotate(0); } }
+
+/* --- HEADER POST --- */
+.post-header { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.avatar-sm { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.avatar-xs { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.post-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.name-role { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.name-role strong { color: var(--text-main); font-size: 15px; }
+.badge-label { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+.badge-label.admin { background: var(--com-soft); color: var(--com-accent); }
+.badge-label.pemosting { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.post-motto { color: var(--text-muted); font-size: 12px; font-style: italic; margin: 2px 0; word-wrap: break-word; overflow-wrap: anywhere; }
+
+.post-time-wrapper { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.post-time { color: var(--text-muted); font-size: 11px; }
+.post-edited { font-size: 11px; color: var(--text-muted); font-style: italic; opacity: 0.7; }
+.comment-edited { font-size: 10px; color: var(--text-muted); font-style: italic; margin-left: 6px; opacity: 0.7; }
+
+/* --- MENU TITIK TIGA (DROPDOWN) --- */
+.post-menu-container { position: relative; display: inline-block; flex-shrink: 0; }
+.btn-icon { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 50%; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+.btn-icon:hover { background: var(--bg-body); color: var(--text-main); }
+.btn-upload-image { display: flex; align-items: center; gap: 6px; background: var(--bg-body); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--text-main); cursor: pointer; transition: 0.3s; }
+.btn-upload-image:hover { background: var(--border-color); }
+.btn-toolbar { display: flex; align-items: center; justify-content: center; background: var(--bg-body); border: 1px solid var(--border-color); padding: 6px 10px; border-radius: 8px; color: var(--text-main); cursor: pointer; transition: 0.3s; }
+.btn-toolbar:hover { background: var(--border-color); }
+
+.dropdown-menu {
+    position: absolute; top: 100%; right: 0; background: var(--bg-card);
+    border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    min-width: 160px; z-index: 100; display: flex; flex-direction: column; padding: 6px; margin-top: 4px;
+}
+.dropdown-menu button {
+    display: flex; align-items: center; gap: 8px; background: transparent; border: none;
+    padding: 10px 12px; text-align: left; font-size: 13px; font-family: 'Poppins', sans-serif;
+    color: var(--text-main); cursor: pointer; border-radius: 6px; transition: 0.2s; font-weight: 500; white-space: nowrap;
+}
+.dropdown-menu button:hover { background: var(--bg-body); }
+.dropdown-menu button.text-red { color: #ef4444 !important; }
+.dropdown-menu button.text-red:hover { background: rgba(239, 68, 68, 0.1); }
+
+/* --- EDIT POST --- */
+.edit-post-area textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); font-family: 'Poppins'; resize: vertical; min-height: 80px; }
+.edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* --- KONTEN POST & GAMBAR & MARKDOWN --- */
+.post-content { color: var(--text-main); font-size: 14px; margin-bottom: 12px; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; }
+.markdown-body p { margin: 0 0 8px 0; }
+.markdown-body strong { font-weight: 700; color: var(--text-main); }
+.markdown-body em { font-style: italic; }
+.btn-see-more { background: transparent; border: none; color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
+.btn-see-more:hover { color: var(--com-accent); }
+
+/* --- FIX GAMBAR & TABEL DARI QUILL --- */
+.post-content img, .ql-editor img { max-width: 100%; height: auto; object-fit: contain; border-radius: 8px; margin: 5px 0; display: block; }
+.post-content table, .ql-editor table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 10px 0; display: block; overflow-x: auto; }
+.post-content td, .post-content th, .ql-editor td, .ql-editor th { border: 1px solid var(--border-color); padding: 8px; min-width: 50px; }
+
+.clamp-text { max-height: 120px; overflow: hidden; position: relative; }
+.clamp-text::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 40px; background: linear-gradient(transparent, var(--bg-card)); }
+
+.image-preview-grid { display: grid; gap: 4px; margin-bottom: 12px; border-radius: 12px; overflow: hidden; width: 100%; box-sizing: border-box; }
+.image-preview-grid.count-1 { grid-template-columns: 1fr; width: 50%; text-align: center; margin: 0 auto; }
+.image-preview-grid.count-2 { grid-template-columns: 1fr 1fr; }
+.image-preview-grid.count-3 { grid-template-columns: 1fr 1fr; grid-template-rows: 150px 150px; }
+.image-preview-grid.count-3 .grid-item:nth-child(1) { grid-row: span 2; }
+.image-preview-grid.count-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 150px 150px; }
+
+.grid-item { position: relative; cursor: pointer; overflow: hidden; }
+.grid-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+.grid-item:hover img { transform: scale(1.05); }
+.preview-item { position: relative; }
+.preview-item img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.preview-item .btn-remove-img { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; padding: 4px; cursor: pointer; }
+.more-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.6); display: flex; justify-content: center; align-items: center; color: white; font-size: 24px; font-weight: 700; pointer-events: none; }
+
+/* --- STATS & BUTTONS --- */
+.post-stats { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); padding-bottom: 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 10px; }
+.post-buttons { display: flex; gap: 10px; margin-bottom: 10px; }
+.btn-action { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: transparent; border: none; color: var(--text-muted); font-weight: 600; padding: 8px; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+.btn-action:hover { background: var(--bg-body); }
+.btn-action.liked { color: #ef4444; }
+
+/* TOMBOL UTAMA KUNING-ORANYE */
+.btn-primary { 
+    background: var(--com-grad); color: white; padding: 8px 16px; border: none; border-radius: 8px; 
+    font-weight: 600; cursor: pointer; transition: 0.3s; box-shadow: 0 2px 6px rgba(234, 88, 12, 0.3);
+    white-space: nowrap;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(234, 88, 12, 0.4); }
+.btn-secondary { background: var(--bg-body); color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+
+/* --- KOMENTAR & BALASAN (FLAT) --- */
+.comments-section { background: var(--bg-body); border-radius: 12px; padding: 6px; width: 100%; box-sizing: border-box; }
+.root-comment-block { margin-bottom: 8%; }
+.replies-container {
+    margin-left: 40px; margin-top: 8px; padding-left: 12px;
+    border-left: 2px solid var(--border-color); display: flex; flex-direction: column; gap: 8px;
+    min-width: 0;
+}
+.comment-wrapper.is-reply { margin-bottom: 0; }
+.pinned-badge { font-size: 11px; color: var(--com-accent); display: flex; align-items: center; gap: 4px; margin-bottom: 6px; font-weight: 600; }
+.comment-main { display: flex; gap: 10px; min-width: 0; }
+.comment-content { flex: 1; min-width: 0; }
+.comment-bubble { background: var(--bg-card); padding: 10px 14px; border-radius: 0 12px 12px 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); word-wrap: break-word; overflow-wrap: anywhere; }
+.comment-header { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+.comment-header strong { font-size: 13px; color: var(--text-main); }
+.comment-bubble p { font-size: 13px; color: var(--text-main); margin: 0; line-height: 1.5; }
+
+.mention-tag { color: #3b82f6; font-weight: 600; cursor: pointer; }
+
+/* Edit Comment Area */
+.edit-comment-area { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.edit-comment-area input { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: 13px; outline: none; box-sizing: border-box; }
+.edit-comment-actions { display: flex; justify-content: flex-end; gap: 6px; }
+
+.comment-actions { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; flex-wrap: wrap; }
+.comment-actions button { background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 4px; font-weight: 600; }
+.comment-actions button:hover { color: var(--com-accent); }
+.comment-actions button.liked { color: #ef4444; }
+.text-red { color: #ef4444 !important; }
+
+.btn-view-more { background: transparent; border: none; color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 0; }
+.btn-view-more:hover { color: var(--com-accent); }
+
+/* --- INPUT KOMENTAR --- */
+.reply-indicator { background: var(--com-soft); color: var(--com-accent); font-size: 12px; padding: 6px 12px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.reply-indicator button { background: none; border: none; color: var(--com-accent); cursor: pointer; }
+.input-row { display: flex; gap: 8px; align-items: center; width: 100%; box-sizing: border-box; }
+.input-row input { flex: 1; min-width: 0; border: none; background: var(--bg-card); border-radius: 20px; padding: 10px 16px; font-family: 'Poppins', sans-serif; font-size: 13px; color: var(--text-main); outline: none; }
+.btn-send-comment { background: var(--com-grad); color: white; border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0; }
+.btn-send-comment:hover { filter: brightness(1.1); transform: scale(1.05); }
+
+/* --- KOLOM KANAN (CHAT) - DESKTOP STICKY FIX --- */
+.community-chat-wrapper { 
+    display: block; 
+    align-self: start; /* <--- KUNCI AGAR STICKY BERFUNGSI DI CSS GRID */
+    position: sticky; 
+    top:-18px; 
+    height: calc(100vh - 40px); /* Menyesuaikan tinggi layar */
+}
+.community-chat { 
+    background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; 
+    display: flex; flex-direction: column; 
+    height: 90%; /* Memenuhi pembungkus sticky */
+}
+.chat-header { padding: 12px; border-bottom: 1px solid var(--border-color); font-weight: 700; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; }
+.chat-close-btn { display: none; background: transparent; border: none; color: var(--text-muted); cursor: pointer; }
+.chat-messages { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px; display: flex; flex-direction: column; gap: 12px; }
+.chat-bubble-wrapper { display: flex; gap: 6px; align-items: flex-end; max-width: 90%; margin-bottom: 4px; }
+.chat-bubble-wrapper.own { align-self: flex-end; flex-direction: row-reverse; }
+
+/* BUBBLE CHAT KUNING-ORANYE UNTUK DIRI SENDIRI */
+.chat-bubble { display: flex; flex-direction: column; background: var(--bg-body); padding: 8px 12px; border-radius: 12px 12px 12px 0; min-width: 80px; max-width: 100%; word-wrap: break-word; overflow-wrap: anywhere; }
+.chat-bubble-wrapper.own .chat-bubble { background: var(--com-grad); color: white; border-radius: 12px 12px 0 12px; box-shadow: 0 2px 6px rgba(234, 88, 12, 0.2); }
+
+.chat-text { font-size: 13px; line-height: 1.4; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; white-space: pre-wrap; }
+.chat-name { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-bottom: 2px; }
+.chat-bubble-wrapper.own .chat-name { display: none; }
+.chat-time { font-size: 9px; color: var(--text-muted); align-self: flex-end; margin-top: 4px; }
+.chat-bubble-wrapper.own .chat-time { color: rgba(255,255,255,0.8); }
+
+.chat-input-area { padding: 12px; border-top: 1px solid var(--border-color); display: flex; gap: 8px; width: 100%; box-sizing: border-box; }
+.chat-input-area input { flex: 1; min-width: 0; border: 1px solid var(--border-color); background: var(--bg-body); border-radius: 20px; padding: 10px 16px; font-family: 'Poppins'; font-size: 13px; outline: none; color: var(--text-main); }
+.chat-input-area button { background: var(--com-grad); color: white; border: none; border-radius: 50%; width: 36px; height: 36px; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0; }
+
+/* Tombol FAB (Hanya untuk Mobile) */
+.chat-fab-btn { display: none; }
+
+/* --- LIGHTBOX CAROUSEL --- */
+.lightbox {
+    position: fixed; inset: 0; background: rgba(10, 15, 30, 0.95); z-index: 99999;
+    display: flex; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+    overflow: hidden;
+}
+.lightbox-img { max-width: 85%; max-height: 85vh; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.1); }
+.lightbox-close { position: absolute; top: 20px; right: 30px; background: transparent; border: none; color: white; cursor: pointer; opacity: 0.7; transition: 0.3s; }
+.lightbox-close:hover { opacity: 1; transform: scale(1.1); }
+.lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1); border: none; color: white; width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: 0.3s; backdrop-filter: blur(4px); }
+.lightbox-nav:hover { background: rgba(255,255,255,0.3); transform: translateY(-50%) scale(1.1); }
+.lightbox-nav.prev { left: 30px; }
+.lightbox-nav.next { right: 30px; }
+.lightbox-counter { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); color: white; font-size: 14px; font-weight: 600; background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 20px; }
+
+/* ==========================================================================
+   MODE MOBILE (INSTAGRAM STYLE & CHAT POPUP)
+   ========================================================================== */
+@media (max-width: 900px) {
+    .community-layout { 
+        grid-template-columns: 1fr; 
+        gap: 0; 
+        padding: 0;
+        background: var(--bg-body);
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    /* --- FEED INSTAGRAM STYLE --- */
+    .create-post-card { border-radius: 10; border-left: none; border-right: none; margin-bottom: 8px; }
+    .post-card { 
+        border-radius: 10; border-left: none; border-right: none; 
+        margin-bottom: 8px; padding: 12px; 
+        box-shadow: none; 
+    }
+    .image-preview-grid { border-radius: 8px; }
+    .image-preview-grid.count-1 { width: 100%; margin: 0; }
+    
+    /* --- SEMBUNYIKAN KOMENTAR DEFAULT DI MOBILE --- */
+    .comments-section { 
+        display: none; 
+        background: transparent; padding: 8px 0 0 0;
+        animation: slideDown 0.3s ease; 
+    }
+    .comments-section.show-mobile { 
+        display: block; 
+    }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .comment-bubble { background: var(--bg-card); }
+
+    /* --- TOMBOL FAB CHAT --- */
+    .chat-fab-btn {
+        display: flex; align-items: center; justify-content: center;
+        position: fixed; bottom: 24px; right: 24px; z-index: 900;
+        width: 56px; height: 56px; border-radius: 50%;
+        background: var(--com-grad); color: white;
+        border: none; box-shadow: 0 4px 15px rgba(234, 88, 12, 0.5);
+        cursor: pointer; transition: transform 0.2s;
+    }
+    .chat-fab-btn:active { transform: scale(0.9); }
+
+    /* --- CHAT POPUP MODAL (MOBILE) --- */
+    .community-chat-wrapper {
+        position: fixed; 
+        top: 0; left: 0; right: 0; bottom: 0;
+        z-index: 9999;
+        background: var(--bg-body);
+        transform: translateY(100%);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        display: flex; 
+        flex-direction: column;
+        visibility: hidden;
+        
+        width: 100%; 
+        height: 100vh; 
+        height: 100dvh; 
+        overflow: hidden;
+    }
+    .community-chat-wrapper.open {
+        transform: translateY(0);
+        visibility: visible;
+    }
+    
+    .community-chat { 
+        height: 100% !important; 
+        flex: 1;
+        border-radius: 0; 
+        border: none; 
+        position: static;
+        background: var(--bg-body);
+        width: 100%;
+        min-width: 0;
+    }
+    
+    .chat-header { 
+        padding: 16px 20px; 
+        padding-top: calc(16px + env(safe-area-inset-top, 0px));
+        background: var(--bg-card);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .chat-close-btn { 
+        display: flex; align-items: center; justify-content: center;
+        width: 36px; height: 36px; border-radius: 50%;
+        background: var(--bg-body); 
+    }
+    .chat-messages {
+        background: var(--bg-body);
+        width: 100%;
+        min-width: 0;
+    }
+    .chat-input-area {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        background: var(--bg-card);
+        width: 100%;
+        min-width: 0;
+    }
+    .chat-input-area input { font-size: 16px; }
+    
+    /* Sedikit perbaikan untuk tombol post agar tidak melar */
+    .post-actions > div { flex: 1; min-width: 50%; margin-bottom: 0px; text-align: center; }
+    .post-actions button.btn-primary { width: 50%; margin-left: 90px; }
+
+    .post-card {border-radius: 10px;  margin-bottom: 12px; }
+}
+
+/* 1. HP KECIL & LAYAR SEMPIT (Contoh: iPhone SE, layar 320px-380px) */
+@media (max-width: 400px) {
+    .create-post-card, .post-card {
+        padding: 10px; /* Kurangi padding sedikit */
+    }
+    /* Perbaiki margin-left 90px yang bisa bikin tombol keluar layar di HP kecil */
+    .post-actions button.btn-primary { 
+        width: 100%; 
+        margin-left: 0; 
+    }
+    .post-actions > div { 
+        min-width: 100%; 
+        margin-bottom: 8px; 
+    }
+}
+
+/* 2. LAYAR TABLET / IPAD PORTRAIT (768px - 1024px) */
+/* Kadang tablet kena style mobile, kita rapikan sedikit */
+@media (min-width: 768px) and (max-width: 1024px) {
+    .community-layout {
+        padding: 15px; /* Beri jarak di tablet */
+    }
+    .create-post-card, .post-card {
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        margin-bottom: 16px;
+    }
+}
+
+/* 3. HP LANDSCAPE (Miring) */
+@media (max-height: 500px) {
+    .community-chat-wrapper {
+        height: 100%; /* Pastikan chat penuh saat miring */
+    }
+    .chat-header {
+        padding: 8px 16px; /* Kurangi tinggi header saat landscape */
+        padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    }
+    .chat-input-area {
+        padding: 8px 16px;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+
+/* ==========================================================================
+   FIX TOMBOL POSTING TRANSPARAN (Gaya dipaksa menggunakan !important)
+   ========================================================================== */
+
+/* Paksa tombol primary di halaman komunitas untuk selalu pakai gradasi oranye */
+.community-layout .btn-primary,
+.post-actions .btn-primary {
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+    background-color: #ea580c !important;
+    color: #ffffff !important;
+    border: none !important;
+    text-shadow: 0 1px 2px rgba(124, 45, 18, 0.3) !important;
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.4) !important;
+}
+
+/* Efek saat di-hover (mouse diarahkan) */
+.community-layout .btn-primary:hover,
+.post-actions .btn-primary:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 15px rgba(234, 88, 12, 0.6) !important;
+    filter: brightness(1.1) !important;
+}
+
+/* Fix untuk tombol kecil "Simpan" di dalam balasan komentar jika ikut transparan */
+.edit-comment-actions .btn-primary {
+    background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
+    color: #ffffff !important;
+}

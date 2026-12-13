@@ -1,0 +1,413 @@
+/* ==========================================================================
+   Users.css  |  Kelola Karyawan
+   Tema: KUNING → ORANYE (selaras dengan Dashboard & Transactions)
+
+   Mobile (≤ 768px):
+   - tabel berubah jadi daftar KARTU (tanpa scroll samping)
+   - tombol "+ Tambah" jadi tombol melayang (FAB) di kanan bawah
+   - modal jadi BOTTOM SHEET (naik dari bawah, ada handle)
+   ========================================================================== */
+
+.users-page,
+.modal-overlay {
+    --usr-accent: #f59e0b;
+    --usr-accent-2: #ea580c;
+    --usr-accent-text: #b45309;
+    --usr-grad: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+    --usr-soft: rgba(245, 158, 11, 0.12);
+    --usr-line: rgba(245, 158, 11, 0.45);
+    --usr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="dark"] .users-page,
+[data-theme="dark"] .modal-overlay { --usr-accent-text: #fbbf24; }
+
+/* Jarak tombol melayang dari bawah layar */
+.users-page { --usr-fab-bottom: 20px; }
+
+.users-page { animation: fadeIn 0.4s ease; }
+
+/* --- HEADER --- */
+.users-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 20px; 
+    flex-wrap: wrap; 
+    gap: 15px; 
+}
+.users-header h1 { color: var(--text-main); font-size: 24px; font-weight: 700; margin-bottom: 5px; }
+.users-header p { color: var(--text-muted); font-size: 14px; }
+
+/* --- SEARCH FILTER PANEL --- */
+.filter-panel {
+    background: var(--bg-card);
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.search-box {
+    background: var(--bg-body);
+    border: 1px solid var(--border-color);
+    padding: 10px 15px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+    transition: border-color 0.25s, box-shadow 0.25s;
+    width: 100%;
+}
+.search-box:focus-within {
+    border-color: var(--usr-accent);
+    box-shadow: 0 0 0 3px var(--usr-soft);
+}
+.search-box:focus-within svg { color: var(--usr-accent); }
+.search-box input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    outline: none;
+    color: var(--text-main);
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    cursor: text;
+}
+
+/* --- TABLE (DESKTOP) --- */
+.table-responsive {
+    background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border-color);
+    overflow-x: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+}
+.users-table { width: 100%; border-collapse: collapse; }
+.users-table th, .users-table td { padding: 16px 20px; text-align: left; border-bottom: 1px solid var(--border-color); font-size: 14px; color: var(--text-main); }
+.users-table th { background: rgba(0,0,0,0.02); color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+[data-theme="dark"] .users-table th { background: rgba(255,255,255,0.02); }
+.users-table tr:hover td { background: rgba(245, 158, 11, 0.05); }
+
+/* Baris untuk user nonaktif */
+.row-inactive td { opacity: 0.5; }
+
+/* Badge Role */
+.badge-role { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+.badge-role.admin { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+.badge-role.karyawan { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+
+/* Status Toggle */
+.status-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+.status-toggle.active { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.status-toggle.active:hover { background: #10b981; color: white; }
+.status-toggle.inactive { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.status-toggle.inactive:hover { background: #ef4444; color: white; }
+.status-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* Action Buttons */
+.action-btns { display: flex; gap: 8px; }
+.btn-edit, .btn-delete { 
+    padding: 8px; 
+    border-radius: 8px; 
+    border: none; 
+    cursor: pointer; 
+    transition: 0.3s; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+}
+.btn-edit { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+.btn-edit:hover { background: #3b82f6; color: white; }
+.btn-delete { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+.btn-delete:hover { background: #ef4444; color: white; }
+
+/* --- TOMBOL UTAMA (Kuning - Oranye) --- */
+/* Menimpa style default agar menggunakan tema transaksi */
+.btn-primary {
+    background: var(--usr-grad) !important;
+    color: #fff !important;
+    padding: 12px 24px; 
+    border: none; 
+    border-radius: 12px;
+    font-weight: 600; 
+    cursor: pointer; 
+    transition: 0.3s;
+    text-shadow: 0 1px 1px rgba(124, 45, 18, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.btn-primary:hover { 
+    transform: translateY(-2px); 
+    box-shadow: 0 6px 18px rgba(234, 88, 12, 0.35); 
+    filter: brightness(1.05); 
+}
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-secondary { 
+    background: var(--bg-body); 
+    color: var(--text-main); 
+    border: 1px solid var(--border-color); 
+    padding: 12px 24px; 
+    border-radius: 12px; 
+    font-weight: 600; 
+    cursor: pointer; 
+    transition: 0.3s; 
+}
+.btn-secondary:hover { background: var(--border-color); }
+
+/* --- FORM & MODAL (DESKTOP) --- */
+.modal-overlay { 
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); 
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); 
+    display: flex; justify-content: center; align-items: center; z-index: 1000; 
+}
+.modal-content { 
+    background: var(--bg-card); width: 100%; max-width: 400px; 
+    border-radius: 20px; padding: 32px; border: 1px solid var(--border-color); 
+    animation: slideUp 0.3s ease; max-height: 90vh; overflow-y: auto; 
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.modal-header h2 { color: var(--text-main); font-size: 20px; }
+.btn-close { background: transparent; border: none; font-size: 28px; color: var(--text-muted); cursor: pointer; }
+.btn-close:hover { color: #ef4444; }
+
+.form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.form-group input, .form-group select { 
+    padding: 12px 16px; border: 2px solid var(--border-color); 
+    border-radius: 10px; background: var(--bg-body); color: var(--text-main); 
+    font-family: 'Poppins', sans-serif; outline: none; transition: 0.3s; 
+}
+.form-group input:focus, .form-group select:focus { 
+    border-color: var(--usr-accent); 
+    box-shadow: 0 0 0 3px var(--usr-soft); 
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ==========================================================================
+   RESPONSIF
+   ========================================================================== */
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1024px) {
+    .users-table th, .users-table td { padding: 13px 14px; }
+}
+
+/* ---------- HP & tablet portrait ---------- */
+@media (max-width: 768px) {
+    .users-page {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ----- Header ----- */
+    .users-header {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .users-header h1 { font-size: 20px; margin-bottom: 2px; letter-spacing: -0.2px; }
+    .users-header p { font-size: 12.5px; }
+
+    /* "+ Tambah Karyawan" → Tombol Melayang (FAB) */
+    .users-header .btn-primary {
+        position: fixed;
+        right: 16px;
+        bottom: calc(var(--usr-fab-bottom) + env(safe-area-inset-bottom, 0px));
+        z-index: 50;
+        height: 52px;
+        padding: 0 22px;
+        border-radius: 999px;
+        font-size: 14px;
+        letter-spacing: 0.1px;
+        box-shadow: 0 14px 30px -8px rgba(234, 88, 12, 0.6), 0 2px 0 rgba(255, 255, 255, 0.25) inset;
+    }
+    .users-header .btn-primary:hover { transform: none; }
+    .users-header .btn-primary:active { transform: scale(0.94); }
+
+    /* ----- Filter ----- */
+    .filter-panel { padding: 12px; border-radius: 14px; gap: 10px; margin-bottom: 12px; }
+    .search-box { height: 44px; padding: 0 12px; gap: 8px; border-radius: 12px; box-sizing: border-box; }
+    .search-box input { font-size: 16px; } /* 16px: iOS tidak zoom saat mengetik */
+    .search-box svg { width: 17px; height: 17px; }
+
+    /* ----- Tabel → Daftar Kartu ----- */
+    .table-responsive {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+    .users-table, .users-table tbody { display: block; width: 100%; }
+    .users-table thead { display: none; }
+    .users-table tbody { display: flex; flex-direction: column; gap: 10px; }
+
+    .users-table tr {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "name role"
+            "email email"
+            "status action";
+        column-gap: 10px;
+        row-gap: 12px;
+        align-items: center;
+        padding: 16px 14px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+        transition: transform 0.2s var(--usr-ease), border-color 0.2s;
+    }
+    .users-table tr:active { transform: scale(0.985); border-color: var(--usr-line); }
+
+    /* Sembunyikan opacity untuk baris nonaktif agar tidak terlalu transparan di mobile */
+    .users-table tr.row-inactive { opacity: 1; background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.2); }
+
+    .users-table td,
+    .users-table tr:hover td {
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    /* Name */
+    .users-table td:nth-child(1) { grid-area: name; font-size: 15px; color: var(--text-main); }
+    /* Email */
+    .users-table td:nth-child(2) { grid-area: email; font-size: 12.5px; color: var(--text-muted); word-break: break-all; }
+    /* Role */
+    .users-table td:nth-child(3) { grid-area: role; justify-self: end; }
+    /* Status */
+    .users-table td:nth-child(4) { grid-area: status; }
+    /* Action */
+    .users-table td:nth-child(5) { grid-area: action; justify-self: end; }
+
+    .badge-role { padding: 5px 10px; font-size: 10px; }
+    
+    .status-toggle { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+    
+    .action-btns { gap: 6px; }
+    .btn-edit, .btn-delete { width: 34px; height: 34px; padding: 0; border-radius: 10px; }
+    .btn-edit svg, .btn-delete svg { width: 16px; height: 16px; }
+
+    /* Baris "Tidak ada data" */
+    .users-table td.text-center {
+        grid-area: 1 / 1 / -1 / -1;
+        padding: 28px 12px !important;
+        font-size: 13px;
+        display: block;
+    }
+    .users-table tr:has(td.text-center) { padding: 0; grid-template-areas: none; display: block; }
+
+    /* ----- Modal → Bottom Sheet ----- */
+    .modal-overlay {
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+        animation: overlayIn 0.25s ease both;
+    }
+    .modal-content {
+        max-width: none;
+        width: 100%;
+        max-height: 92vh;
+        max-height: 92dvh;
+        padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+        border-radius: 24px 24px 0 0;
+        border-width: 1px 0 0;
+        box-shadow: 0 -20px 50px -20px rgba(0, 0, 0, 0.5);
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        animation: sheetUp 0.38s var(--usr-ease) both;
+    }
+    .modal-content::before {
+        content: '';
+        display: block;
+        width: 40px; height: 4px;
+        margin: 4px auto 14px;
+        border-radius: 4px;
+        background: var(--border-color);
+    }
+    
+    .modal-header { margin-bottom: 16px; }
+    .modal-header h2 { font-size: 17px; }
+    .btn-close {
+        display: flex; align-items: center; justify-content: center;
+        width: 36px; height: 36px;
+        margin: -4px -6px -4px 0;
+        font-size: 28px; line-height: 1;
+        border-radius: 50%;
+    }
+    .btn-close:active { background: var(--bg-body); }
+
+    .form-group { gap: 6px; margin-bottom: 12px; }
+    .form-group label { font-size: 12.5px; }
+    .form-group input, .form-group select {
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        box-sizing: border-box;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-size: 16px; /* Cegah zoom otomatis iOS */
+    }
+
+    .modal-actions {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 10px;
+        margin-top: 8px;
+    }
+    .modal-actions .btn-primary,
+    .modal-actions .btn-secondary { 
+        width: 100%; 
+        padding: 14px 12px; 
+        border-radius: 14px; 
+        font-size: 14px; 
+    }
+}
+
+/* ---------- HP Kecil ---------- */
+@media (max-width: 380px) {
+    .users-header h1 { font-size: 18px; }
+    .users-header .btn-primary { height: 48px; padding: 0 18px; right: 12px; }
+    .users-table tr { padding: 14px 12px; }
+    .btn-edit, .btn-delete { width: 32px; height: 32px; }
+}
+
+/* ---------- Perangkat Sentuh ---------- */
+@media (hover: none) {
+    .btn-primary:hover { transform: none; box-shadow: none; filter: none; }
+    .users-table tr:hover td { background: transparent; }
+    .btn-edit:hover { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+    .btn-delete:hover { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .btn-edit:active { background: #3b82f6; color: #fff; }
+    .btn-delete:active { background: #ef4444; color: #fff; }
+}
+
+/* ---------- Aksesibilitas ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .users-page, .users-page *, .modal-overlay, .modal-content { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
