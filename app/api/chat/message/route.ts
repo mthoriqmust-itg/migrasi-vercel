@@ -12,7 +12,7 @@ const DS_API_URL = process.env.DS_API_URL || 'http://localhost:3000/api/py';
 
 
 // 1. Definisikan Tool yang bisa dipakai AI
-const tools = [{
+const tools: any = [{
     functionDeclarations: [
         {
             name: "get_keuangan_summary",
@@ -75,10 +75,10 @@ async function runAgent(model: any, history: any[], message: string, maxRounds =
             return response.text() || 'Maaf, aku belum bisa menjawab itu. Coba tanyakan dengan cara lain ya.';
         }
 
-        console.log(`🤖 [AI] Meminta tool: ${calls.map(c => c.name).join(', ')}`);
+        console.log(`🤖 [AI] Meminta tool: ${calls.map((c: any) => c.name).join(', ')}`);
         contents.push({ role: 'model', parts: response.candidates[0].content.parts });
 
-        const responseParts = await Promise.all(calls.map(async (call) => {
+        const responseParts = await Promise.all(calls.map(async (call: any) => {
             const raw = await executeTool(call.name, call.args || {});
             let parsed;
             try { parsed = JSON.parse(raw); } catch (e) { parsed = { result: raw }; }
