@@ -115,7 +115,7 @@ function ChartImage({ src, alt }: { src: string, alt: string }) {
     );
 }
 
-const mdComponents = {
+const mdComponents: any = {
     img: ChartImage,
     a: ({ node, children, ...props }: any) => <a {...props} target="_blank" rel="noopener noreferrer">{children}</a>,
     table: ({ node, ...props }: any) => <div className="md-table-wrap"><table {...props} /></div>,
