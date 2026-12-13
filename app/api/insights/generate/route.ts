@@ -4,6 +4,7 @@ import { verifyToken } from '@/lib/auth';
 import axios from 'axios';
 import fs from 'fs';
 import path from 'path';
+import os from 'os'; // Penting untuk Vercel & Windows
 
 const DS_API_URL = process.env.DS_API_URL || 'http://localhost:8000/api/py';
 
@@ -26,8 +27,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: 'Database transaksi masih kosong.' }, { status: 400 });
     }
 
-    // 2. Tulis data ke transactions.csv di dalam folder api/ (agar dibaca oleh Python)
-    const CSV_FILE = path.join(process.cwd(), 'api', 'transactions.csv');
+    // 2. Tulis data ke transactions.csv di folder Temp (Aman untuk Vercel)
+    const CSV_FILE = path.join(os.tmpdir(), 'transactions.csv');
     const header = 'date,type,amount,sales_channel,payment_method,category_name,user_name,role';
     const body = rows.map((t: any) => {
         const date = new Date(t.date).toISOString().split('T')[0];
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
     console.log("⏳ Meminta FastAPI memproses data...");
     const response = await axios.get(`${DS_API_URL}/insights`);
     
-    // 4. Simpan hasil dari Python ke insights.json di folder utama (agar dibaca Dashboard)
-    const JSON_FILE = path.join(process.cwd(), 'insights.json');
+    // 4. Simpan hasil dari Python ke insights.json di folder Temp
+    const JSON_FILE = path.join(os.tmpdir(), 'insights.json');
     fs.writeFileSync(JSON_FILE, JSON.stringify(response.data, null, 2), 'utf-8');
     
     return NextResponse.json({ message: 'OK', data: response.data });

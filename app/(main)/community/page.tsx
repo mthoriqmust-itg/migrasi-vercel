@@ -12,7 +12,32 @@ import './Community.css';
 // DYNAMIC IMPORT UNTUK QUILL (Mencegah error "document is not defined" di Next.js)
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+// FUNGSI PEMBERSIH URL GAMBAR
+const getImageUrl = (url: string) => {
+    if (!url) return '';
+    let cleanUrl = url;
+    
+    // 1. Jika URL dari database lama (http://localhost:5000/...), potong domainnya
+    if (cleanUrl.includes('localhost:5000')) {
+        cleanUrl = cleanUrl.split('localhost:5000')[1];
+    } else if (cleanUrl.includes('127.0.0.1:5000')) {
+        cleanUrl = cleanUrl.split('127.0.0.1:5000')[1];
+    }
+    
+    // 2. Jika tidak sengaja terbawa /api/uploads, bersihkan jadi /uploads
+    if (cleanUrl.startsWith('/api/uploads')) {
+        cleanUrl = cleanUrl.replace('/api/uploads', '/uploads');
+    }
+
+    // 3. Pastikan ada garis miring (/) di awal
+    if (!cleanUrl.startsWith('/') && !cleanUrl.startsWith('http') && !cleanUrl.startsWith('data:')) {
+        cleanUrl = '/' + cleanUrl;
+    }
+    
+    // 4. Kembalikan URL. Jika sudah absolut (http...) atau blob, biarkan.
+    return (cleanUrl.startsWith('http') || cleanUrl.startsWith('blob:') || cleanUrl.startsWith('data:')) ? cleanUrl : cleanUrl;
+};
+
 const isHTML = (str: string) => /<[a-z][\s\S]*>/i.test(str);
 
 const getRelativeTime = (dateString: string) => {
@@ -65,8 +90,9 @@ export default function Community() {
         });
     }, []);
 
+    // Gunakan getImageUrl untuk foto user yang login
     const currentUserPhoto = userData.photo && userData.photo !== 'undefined' && userData.photo !== 'null' 
-        ? `${API_BASE}${userData.photo}` : `https://ui-avatars.com/api/?name=${userData.name}`;
+        ? getImageUrl(userData.photo) : `https://ui-avatars.com/api/?name=${userData.name}`;
     
     const chatContainerRef = useRef<HTMLDivElement>(null);
     const prevChatLength = useRef(0);
@@ -119,7 +145,6 @@ export default function Community() {
         formData.append('content', newPost); formData.append('post_type', postType);
         postImages.forEach(img => formData.append('images', img));
         try {
-            // HAPUS HEADERS, biarkan Axios yang mengatur otomatis
             await api.post('/community/posts', formData); 
             setNewPost(''); setPostImages([]); setImagePreviews([]); setPostType('normal'); fetchPosts();
         } catch (error: any) { 
@@ -184,7 +209,7 @@ export default function Community() {
             <div key={comment.id} className={`comment-wrapper ${isReply ? 'is-reply' : ''}`}>
                 {comment.is_pinned === 1 && !isReply && <div className="pinned-badge"><Pin size={12}/> Disematkan</div>}
                 <div className="comment-main">
-                    <img src={comment.photo_url ? `${API_BASE}${comment.photo_url}` : `https://ui-avatars.com/api/?name=${comment.name}`} alt="avatar" className={isReply ? "avatar-xs" : "avatar-sm"} />
+                    <img src={comment.photo_url ? getImageUrl(comment.photo_url) : `https://ui-avatars.com/api/?name=${comment.name}`} alt="avatar" className={isReply ? "avatar-xs" : "avatar-sm"} />
                     <div className="comment-content">
                         {editCommentId === comment.id ? (
                             <div className="edit-comment-area">
@@ -224,7 +249,8 @@ export default function Community() {
                 <div className="lightbox" onClick={() => setLightbox({ ...lightbox, isOpen: false })}>
                     <button className="lightbox-close" onClick={() => setLightbox({ ...lightbox, isOpen: false })}><X size={32}/></button>
                     {lightbox.images.length > 1 && <button className="lightbox-nav prev" onClick={(e) => { e.stopPropagation(); setLightbox({...lightbox, index: (lightbox.index - 1 + lightbox.images.length) % lightbox.images.length})}}><ChevronLeft size={48} /></button>}
-                    <motion.img key={lightbox.index} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} src={`${API_BASE}${lightbox.images[lightbox.index]}`} alt="Full" className="lightbox-img" onClick={(e) => e.stopPropagation()} />
+                    {/* UBAH SRC LIGHTBOX MENGGUNAKAN getImageUrl */}
+                    <motion.img key={lightbox.index} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} src={getImageUrl(lightbox.images[lightbox.index])} alt="Full" className="lightbox-img" onClick={(e) => e.stopPropagation()} />
                     {lightbox.images.length > 1 && <button className="lightbox-nav next" onClick={(e) => { e.stopPropagation(); setLightbox({...lightbox, index: (lightbox.index + 1) % lightbox.images.length})}}><ChevronRight size={48} /></button>}
                     {lightbox.images.length > 1 && <div className="lightbox-counter">{lightbox.index + 1} / {lightbox.images.length}</div>}
                 </div>
@@ -282,7 +308,8 @@ export default function Community() {
                                     <div className="announcement-banner"><Megaphone size={18} className="megaphone-icon" /> PENGUMUMAN PENTING</div>
                                 )}
                                 <div className="post-header">
-                                    <img src={post.photo_url ? `${API_BASE}${post.photo_url}` : `https://ui-avatars.com/api/?name=${post.name}`} alt="avatar" className="avatar" />
+                                    {/* UBAH SRC AVATAR POSTINGAN */}
+                                    <img src={post.photo_url ? getImageUrl(post.photo_url) : `https://ui-avatars.com/api/?name=${post.name}`} alt="avatar" className="avatar" />
                                     <div className="post-info">
                                         <div className="name-role">
                                             <strong>{post.name}</strong>
@@ -330,7 +357,8 @@ export default function Community() {
                                     <div className={`image-preview-grid count-${Math.min(post.images.length, 4)}`}>
                                         {post.images.slice(0, 4).map((img: string, idx: number) => (
                                             <div key={idx} className="grid-item" onClick={() => setLightbox({ isOpen: true, images: post.images, index: idx })}>
-                                                <img src={`${API_BASE}${img}`} alt="post" />
+                                                {/* UBAH SRC GAMBAR GRID POSTINGAN */}
+                                                <img src={getImageUrl(img)} alt="post" />
                                                 {idx === 3 && post.images.length > 4 && <div className="more-overlay">+{post.images.length - 4}</div>}
                                             </div>
                                         ))}
@@ -387,7 +415,8 @@ export default function Community() {
                             const isOwn = chat.user_id == userData.id;
                             return (
                                 <div key={chat.id} className={`chat-bubble-wrapper ${isOwn ? 'own' : ''}`}>
-                                    {!isOwn && <img src={chat.photo_url ? `${API_BASE}${chat.photo_url}` : `https://ui-avatars.com/api/?name=${chat.name}`} alt="avatar" className="avatar-xs" />}
+                                    {/* UBAH SRC AVATAR CHAT */}
+                                    {!isOwn && <img src={chat.photo_url ? getImageUrl(chat.photo_url) : `https://ui-avatars.com/api/?name=${chat.name}`} alt="avatar" className="avatar-xs" />}
                                     <div className="chat-bubble">
                                         {!isOwn && <span className="chat-name">{chat.name} {chat.role === 'admin' && '👑'}</span>}
                                         <div className="chat-text">{chat.message}</div>

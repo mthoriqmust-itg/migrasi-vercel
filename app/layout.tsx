@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import "./globals.css"; // Pastikan file CSS global kamu di-import di sini
+import { Toaster } from "react-hot-toast"; // <-- IMPORT INI
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Dorokdok App",
@@ -13,7 +14,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* TAMBAHKAN INI AGAR TOAST MUNCUL */}
+        <Toaster position="top-center" reverseOrder={false} /> 
+      </body>
     </html>
   );
 }

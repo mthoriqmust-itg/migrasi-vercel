@@ -22,16 +22,18 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
+import tempfile # <--- TAMBAHKAN INI
 
 # ----------------------------------------------------------------------------
 # KONFIGURASI
 # ----------------------------------------------------------------------------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CSV_PATH = os.environ.get('DS_CSV', '/tmp/transactions.csv')
 
-# VERCEL: Hanya folder /tmp yang bisa ditulis. Kita arahkan output ke sana.
-OUT_PATH = '/tmp/insights.json'
-CLEAN_PATH = '/tmp/transactions_clean.csv'
+# UBAH MENJADI SEPERTI INI:
+TMP_DIR = tempfile.gettempdir()
+CSV_PATH = os.environ.get('DS_CSV', os.path.join(TMP_DIR, 'transactions.csv'))
+OUT_PATH = os.path.join(TMP_DIR, 'insights.json')
+CLEAN_PATH = os.path.join(TMP_DIR, 'transactions_clean.csv')
 
 HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus',
