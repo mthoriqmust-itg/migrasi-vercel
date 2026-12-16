@@ -1,11 +1,12 @@
 import sys
 import os
+import traceback
 
-# Tambahkan folder 'api' ke dalam sys.path agar bisa import data_science
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 import data_science as ds
 
 app = FastAPI(title="Dorokdok Data Science API")
@@ -17,9 +18,43 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ==========================================
-# ENDPOINT API (KONTRAK FULL-STACK & DS)
-# ==========================================
+# Tangkap semua error supaya traceback kelihatan di browser (JSON), bukan cuma "Internal Server Error"
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=200,
+        content={
+            "status": "error",
+            "type": type(exc).__name__,
+            "pesan": str(exc),
+            "path": str(request.url.path),
+            "traceback": traceback.format_exc(),
+        },
+    )
+
+@app.get("/api/py/debug")
+def get_debug():
+    info = {}
+    try:
+        info["cwd"] = os.getcwd()
+        info["base_dir"] = ds.BASE_DIR
+        info["writable_dir"] = ds.WRITABLE_DIR
+        info["csv_path"] = ds.CSV_PATH
+        info["csv_exists"] = os.path.exists(ds.CSV_PATH)
+        info["is_vercel"] = ds.IS_VERCEL
+        info["mplconfigdir"] = os.environ.get("MPLCONFIGDIR")
+        info["list_base_dir"] = os.listdir(ds.BASE_DIR) if os.path.exists(ds.BASE_DIR) else []
+        api_sub = os.path.join(ds.BASE_DIR, "api")
+        info["list_api_sub"] = os.listdir(api_sub) if os.path.exists(api_sub) else []
+        info["list_cwd"] = os.listdir(os.getcwd()) if os.path.exists(os.getcwd()) else []
+        if os.path.exists(ds.CSV_PATH):
+            info["csv_size"] = os.path.getsize(ds.CSV_PATH)
+            with open(ds.CSV_PATH, "r", encoding="utf-8", errors="replace") as f:
+                info["csv_head"] = [f.readline().strip() for _ in range(3)]
+    except Exception as e:
+        info["debug_error"] = str(e)
+        info["traceback"] = traceback.format_exc()
+    return info
 
 @app.get("/api/py/insights")
 def get_insights():
@@ -80,13 +115,3 @@ def get_cari(days: int = None, kategori: str = None, channel: str = None, user: 
     args.urut = urut or 'terbesar'
     args.limit = limit
     return ds.cari(ctx, args)
-
-@app.get("/api/py/debug")
-def get_debug():
-    return {
-        "base_dir": ds.BASE_DIR,
-        "writable_dir": ds.WRITABLE_DIR,
-        "csv_path": ds.CSV_PATH,
-        "csv_exists": os.path.exists(ds.CSV_PATH),
-        "is_vercel": ds.IS_VERCEL,
-    }
