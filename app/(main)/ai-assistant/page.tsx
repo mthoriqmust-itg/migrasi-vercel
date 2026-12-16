@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import api from '@/lib/api';
 import { Send, Pin, Edit, Trash2, Plus, Download, Copy, Check, Maximize2, ZoomIn, ZoomOut, X, ArrowDown, Sparkles, ImageOff, RotateCw } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import type { Components } from 'react-markdown';
 import './AIAssistant.css';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
@@ -84,7 +85,8 @@ const MediaContext = createContext<{
 /* ==========================================================================
    KARTU GRAFIK
    ========================================================================== */
-function ChartImage({ src, alt }: { src?: string; alt?: string }) {
+// PERBAIKAN TS2322: terima src?: string | Blob | undefined
+function ChartImage({ src, alt }: { src?: string | Blob; alt?: string }) {
     const { openLightbox, onMediaLoad } = useContext(MediaContext);
     const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
     const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -95,21 +97,28 @@ function ChartImage({ src, alt }: { src?: string; alt?: string }) {
 
     if (!src) return null;
 
+    // Konversi Blob ke object URL kalau suatu saat react-markdown mengirim Blob
+    const rawSrc: string = typeof src === 'string'
+        ? src
+        : (typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(src as Blob) : '');
+
+    if (!rawSrc) return null;
+
     const title = (alt || 'Grafik').trim();
 
-    let finalSrc = src;
+    let finalSrc = rawSrc;
     if (finalSrc.includes('localhost:5000')) {
         finalSrc = finalSrc.replace(/http:\/\/localhost:5000/g, '');
     } else if (finalSrc.includes('127.0.0.1:5000')) {
         finalSrc = finalSrc.replace(/http:\/\/127\.0\.0\.1:5000/g, '');
     }
 
-    if (!finalSrc.startsWith('http') && !finalSrc.startsWith('data:')) {
+    if (!finalSrc.startsWith('http') && !finalSrc.startsWith('data:') && !finalSrc.startsWith('blob:')) {
         finalSrc = `${API_BASE}${finalSrc.startsWith('/') ? '' : '/'}${finalSrc}`;
     }
 
     // === PERBAIKAN: JANGAN tambah ?t= ke data URL (merusak base64) ===
-    const isDataUrl = finalSrc.startsWith('data:');
+    const isDataUrl = finalSrc.startsWith('data:') || finalSrc.startsWith('blob:');
     const url = isDataUrl
         ? finalSrc
         : `${finalSrc}${finalSrc.includes('?') ? '&' : '?'}t=${cacheBuster}${attempt ? `&r=${attempt}` : ''}`;
@@ -203,14 +212,12 @@ function ChartImage({ src, alt }: { src?: string; alt?: string }) {
     );
 }
 
-const mdComponents = {
+const mdComponents: Components = {
     img: ChartImage,
-    // eslint-disable-next-line no-unused-vars
-    a: ({ node, children, ...props }: any) => (
+    a: ({ children, ...props }) => (
         <a {...props} target="_blank" rel="noopener noreferrer">{children}</a>
     ),
-    // eslint-disable-next-line no-unused-vars
-    table: ({ node, ...props }: any) => (
+    table: (props) => (
         <div className="md-table-wrap"><table {...props} /></div>
     ),
 };
@@ -356,7 +363,6 @@ export default function AIAssistant() {
     const [lightbox, setLightbox] = useState<any>(null);
     const [showJump, setShowJump] = useState(false);
 
-    // State untuk data user dari localStorage (aman SSR Next.js)
     const [name, setName] = useState('');
     const [photo, setPhoto] = useState('');
 
