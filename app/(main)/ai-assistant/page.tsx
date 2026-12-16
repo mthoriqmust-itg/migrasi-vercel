@@ -71,6 +71,21 @@ const formatTime = (value: any) => {
     return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 };
 
+// Normalisasi URL aset lokal agar tidak lewat /api
+const toStaticUrl = (raw?: string | null) => {
+    if (!raw || raw === 'NULL' || raw === 'undefined') return '';
+    let s = String(raw).trim();
+
+    // Bersihkan jika kebawa /api/uploads
+    s = s.replace(/\/api\/uploads\//gi, '/uploads/');
+    s = s.replace(/^uploads\//i, '/uploads/');
+
+    if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:') || s.startsWith('blob:')) {
+        return s;
+    }
+    return s.startsWith('/') ? s : `/${s}`;
+};
+
 /* ==========================================================================
    KONTEKS MEDIA
    ========================================================================== */
@@ -85,7 +100,6 @@ const MediaContext = createContext<{
 /* ==========================================================================
    KARTU GRAFIK
    ========================================================================== */
-// PERBAIKAN TS2322: terima src?: string | Blob | undefined
 function ChartImage({ src, alt }: { src?: string | Blob; alt?: string }) {
     const { openLightbox, onMediaLoad } = useContext(MediaContext);
     const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
@@ -97,7 +111,6 @@ function ChartImage({ src, alt }: { src?: string | Blob; alt?: string }) {
 
     if (!src) return null;
 
-    // Konversi Blob ke object URL kalau suatu saat react-markdown mengirim Blob
     const rawSrc: string = typeof src === 'string'
         ? src
         : (typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(src as Blob) : '');
@@ -113,11 +126,17 @@ function ChartImage({ src, alt }: { src?: string | Blob; alt?: string }) {
         finalSrc = finalSrc.replace(/http:\/\/127\.0\.0\.1:5000/g, '');
     }
 
+    // Jangan sampai /uploads/ diberi prefix /api
+    finalSrc = finalSrc.replace(/\/api\/uploads\//gi, '/uploads/');
+
     if (!finalSrc.startsWith('http') && !finalSrc.startsWith('data:') && !finalSrc.startsWith('blob:')) {
-        finalSrc = `${API_BASE}${finalSrc.startsWith('/') ? '' : '/'}${finalSrc}`;
+        if (finalSrc.startsWith('/uploads/')) {
+            // biarkan root-relative (/uploads/...)
+        } else {
+            finalSrc = `${API_BASE}${finalSrc.startsWith('/') ? '' : '/'}${finalSrc}`;
+        }
     }
 
-    // === PERBAIKAN: JANGAN tambah ?t= ke data URL (merusak base64) ===
     const isDataUrl = finalSrc.startsWith('data:') || finalSrc.startsWith('blob:');
     const url = isDataUrl
         ? finalSrc
@@ -380,11 +399,10 @@ export default function AIAssistant() {
         }
     }, []);
 
-    const userAvatar = photo && photo !== 'NULL' && photo !== 'undefined'
-        ? `${API_BASE}${photo}`
-        : `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'User')}`;
+    const userAvatar = toStaticUrl(photo)
+        || `https://ui-avatars.com/api/?name=${encodeURIComponent(name || 'User')}`;
 
-    const aiAvatar = `${API_BASE}/uploads/lol.png`;
+    const aiAvatar = '/uploads/lol.png';
     const busy = isTyping || isLiveTyping;
 
     const scrollToBottom = useCallback((smooth = true) => {
