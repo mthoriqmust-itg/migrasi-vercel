@@ -3,11 +3,16 @@
 DATA SCIENCE ENGINE - Asisten Bisnis Dorokdok (Versi Vercel)
 =============================================
 """
+import os
+import tempfile
+
+# WAJIB sebelum import matplotlib: arahkan cache ke /tmp (writable di Vercel)
+os.environ.setdefault("MPLCONFIGDIR", tempfile.gettempdir())
+
 import argparse
 import glob
 import json
 import math
-import os
 import re
 import sys
 import time
@@ -22,20 +27,19 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
-import tempfile # <--- TAMBAHKAN INI
 
 # ----------------------------------------------------------------------------
 # KONFIGURASI
 # ----------------------------------------------------------------------------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Deteksi Vercel (serverless = read-only fs, hanya /tmp yang writable)
 IS_VERCEL = os.environ.get('VERCEL') == '1'
 WRITABLE_DIR = tempfile.gettempdir() if IS_VERCEL else BASE_DIR
 
-# CSV_PATH HARUS di BASE_DIR (file ikut ter-deploy, bukan di /tmp)
+# CSV_PATH HARUS di BASE_DIR (file ikut ter-deploy di /var/task/api/)
 CSV_PATH = os.environ.get('DS_CSV', os.path.join(BASE_DIR, 'transactions.csv'))
-# Output (tulis file) -> WRITABLE_DIR
+
+# Output ditulis ke /tmp saat di Vercel (WRITABLE_DIR)
 OUT_PATH = os.path.join(WRITABLE_DIR, 'insights.json')
 CLEAN_PATH = os.path.join(WRITABLE_DIR, 'transactions_clean.csv')
 
