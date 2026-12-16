@@ -3,9 +3,6 @@ import { dbPool } from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 import Anthropic from '@anthropic-ai/sdk';
 import axios from 'axios';
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
 import { put } from '@vercel/blob';
 
 const anthropic = new Anthropic({
@@ -13,12 +10,26 @@ const anthropic = new Anthropic({
 });
 
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
+const MAX_TOKENS = parseInt(process.env.CLAUDE_MAX_TOKENS || '4096', 10);
 
-// 1. Tools definition (format Anthropic: pakai input_schema, bukan parameters)
+// ==========================================
+// 1. DEFINISI TOOLS (Lengkap hasil migrasi dari chatController.js)
+// ==========================================
+const JENIS_GRAFIK = [
+  'trend', 'gabungan', 'bar', 'laba', 'kumulatif', 'donut_pemasukan', 'donut_pengeluaran', 'pareto', 'channel', 'pembayaran',
+  'margin', 'distribusi', 'karyawan', 'perbandingan', 'heatmap', 'heatmap_kategori', 'waterfall',
+  'hari', 'kategori', 'dashboard',
+];
+
 const tools: Anthropic.Tool[] = [
   {
     name: 'get_keuangan_summary',
     description: 'Mengambil data ringkasan total pemasukan, total pengeluaran, dan laba bersih secara real-time dari database.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_top_karyawan',
+    description: 'Mengambil nama karyawan yang paling banyak mencatat transaksi.',
     input_schema: { type: 'object', properties: {} },
   },
   {
@@ -27,43 +38,103 @@ const tools: Anthropic.Tool[] = [
     input_schema: { type: 'object', properties: {} },
   },
   {
-    name: 'prediksi_pendapatan',
-    description: 'Memprediksi pemasukan, pengeluaran, dan laba N hari ke depan.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        horizon_hari: { type: 'integer', description: 'Jumlah hari ke depan.' },
-      },
-    },
-  },
-  {
     name: 'buat_grafik',
-    description:
-      'Membuat grafik dari data transaksi MASA LALU (tren, gabungan, bar, laba, kumulatif, donut, pareto, channel, pembayaran, margin, distribusi, karyawan, perbandingan, heatmap, waterfall, hari, kategori, dashboard). JANGAN gunakan untuk prediksi.',
+    description: 'Membuat grafik dari data transaksi masa lalu. JANGAN gunakan tool ini untuk prediksi.',
     input_schema: {
       type: 'object',
       properties: {
-        jenis: {
-          type: 'string',
-          enum: [
-            'trend', 'gabungan', 'bar', 'laba', 'kumulatif',
-            'donut_pemasukan', 'donut_pengeluaran', 'pareto', 'channel', 'pembayaran',
-            'margin', 'distribusi', 'karyawan', 'perbandingan',
-            'heatmap', 'heatmap_kategori', 'waterfall', 'hari', 'kategori', 'dashboard',
-          ],
-          description: 'Jenis grafik yang akan dibuat.',
-        },
-        days_back: { type: 'integer', description: 'Berapa hari ke belakang.' },
-        kategori: { type: 'string', description: 'Filter nama kategori.' },
-        channel: { type: 'string', description: 'Filter nama channel.' },
-        tipe: { type: 'string', enum: ['semua', 'pemasukan', 'pengeluaran'], description: 'Filter tipe transaksi.' },
+        jenis: { type: 'string', enum: JENIS_GRAFIK, description: 'Jenis grafik.' },
+        days_back: { type: 'integer', description: 'Jumlah hari ke belakang.' },
+        kategori: { type: 'string', description: 'Filter kategori.' },
+        channel: { type: 'string', description: 'Filter channel.' },
+        tipe: { type: 'string', enum: ['semua', 'pemasukan', 'pengeluaran'], description: 'Filter tipe.' },
+        granularitas: { type: 'string', enum: ['harian', 'mingguan', 'bulanan'], description: 'Satuan waktu.' },
+        periode: { type: 'string', enum: ['bulan', 'minggu', 'custom'], description: "Khusus jenis 'perbandingan'." },
+        horizon_hari: { type: 'integer', description: 'JANGAN DIISI. Gunakan tool prediksi_pendapatan untuk forecast.' },
       },
       required: ['jenis'],
     },
   },
+  {
+    name: 'bandingkan_periode',
+    description: 'Membandingkan angka dua periode (bulan ini vs bulan lalu, dll).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        periode: { type: 'string', enum: ['bulan', 'minggu', 'custom'] },
+        days_back: { type: 'integer' },
+      },
+      required: ['periode'],
+    },
+  },
+  {
+    name: 'prediksi_pendapatan',
+    description: 'Memprediksi pemasukan, pengeluaran, dan laba N hari ke depan. Gunakan ini untuk semua permintaan prediksi/forecast.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        horizon_hari: { type: 'integer', description: 'Jumlah hari ke depan (maks 90).' },
+      },
+    },
+  },
+  {
+    name: 'deteksi_anomali',
+    description: 'Mencari transaksi yang tidak wajar (outlier) dan hari pengeluaran yang melonjak.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        top: { type: 'integer' },
+        days_back: { type: 'integer' },
+      },
+    },
+  },
+  {
+    name: 'skor_kesehatan_bisnis',
+    description: 'Menghitung skor kesehatan bisnis 0-100.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'analisis_break_even',
+    description: 'Menghitung titik impas (omzet minimal).',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'analisis_kategori',
+    description: 'Detail satu kategori (total, kontribusi, tren per bulan).',
+    input_schema: {
+      type: 'object',
+      properties: { nama: { type: 'string' } },
+      required: ['nama'],
+    },
+  },
+  {
+    name: 'kinerja_karyawan',
+    description: 'Ranking lengkap semua karyawan.',
+    input_schema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'cari_transaksi',
+    description: 'Mencari daftar transaksi dengan filter.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        days_back: { type: 'integer' },
+        kategori: { type: 'string' },
+        channel: { type: 'string' },
+        user: { type: 'string' },
+        tipe: { type: 'string', enum: ['semua', 'pemasukan', 'pengeluaran'] },
+        min_nominal: { type: 'number' },
+        max_nominal: { type: 'number' },
+        urut: { type: 'string', enum: ['terbesar', 'terkecil', 'terbaru'] },
+        limit: { type: 'integer' },
+      },
+    },
+  },
 ];
 
-// Helper: bikin nama file yang rapi
+// ==========================================
+// 2. HELPER BLOB
+// ==========================================
 function slugify(s: string) {
   return (
     String(s || 'chart')
@@ -75,10 +146,7 @@ function slugify(s: string) {
   );
 }
 
-// Helper: upload base64 chart ke Vercel Blob, kembalikan URL pendek + markdown siap pakai
-async function uploadChartToBlob(
-  data: any
-): Promise<{ url: string; markdown: string } | null> {
+async function uploadChartToBlob(data: any): Promise<{ url: string; markdown: string } | null> {
   try {
     const dataUrl: string = data.url || '';
 
@@ -113,7 +181,9 @@ async function uploadChartToBlob(
   }
 }
 
-// 2. Eksekusi Tool
+// ==========================================
+// 3. FUNGSI EKSEKUSI TOOLS
+// ==========================================
 async function executeTool(toolName: string, args: any = {}, dsApiUrl: string): Promise<string> {
   try {
     if (toolName === 'get_keuangan_summary') {
@@ -125,25 +195,27 @@ async function executeTool(toolName: string, args: any = {}, dsApiUrl: string): 
         laba_bersih: (income[0].total || 0) - (expense[0].total || 0),
       });
     }
+
+    if (toolName === 'get_top_karyawan') {
+      const [rows]: any = await dbPool.query(
+        `SELECT u.name, COUNT(t.id) as total_trx
+         FROM transactions t JOIN users u ON t.user_id = u.id
+         WHERE u.role = 'karyawan'
+         GROUP BY u.id ORDER BY total_trx DESC LIMIT 1`
+      );
+      return JSON.stringify(rows[0] || { name: 'Belum ada', total_trx: 0 });
+    }
+
     if (toolName === 'get_barang_terlaris') {
-      const [rows] = await dbPool.query(
+      const [rows]: any = await dbPool.query(
         `SELECT c.name, SUM(t.amount) as total_pendapatan
-         FROM transactions t
-         JOIN categories c ON t.category_id = c.id
+         FROM transactions t JOIN categories c ON t.category_id = c.id
          WHERE t.type = 'pemasukan'
-         GROUP BY c.id
-         ORDER BY total_pendapatan DESC
-         LIMIT 3`
+         GROUP BY c.id ORDER BY total_pendapatan DESC LIMIT 3`
       );
       return JSON.stringify(rows);
     }
-    if (toolName === 'prediksi_pendapatan') {
-      const res = await axios.get(`${dsApiUrl}/forecast`, {
-        params: { horizon: args.horizon_hari || 14 },
-        timeout: 15000,
-      });
-      return JSON.stringify(res.data);
-    }
+
     if (toolName === 'buat_grafik') {
       const res = await axios.get(`${dsApiUrl}/grafik`, {
         params: {
@@ -152,6 +224,7 @@ async function executeTool(toolName: string, args: any = {}, dsApiUrl: string): 
           kategori: args.kategori,
           channel: args.channel,
           tipe: args.tipe || 'semua',
+          horizon: args.horizon_hari,
         },
         timeout: 25000,
       });
@@ -183,20 +256,88 @@ async function executeTool(toolName: string, args: any = {}, dsApiUrl: string): 
         ringkasan_data: data.ringkasan_data,
       });
     }
-    return JSON.stringify({ error: 'Tool tidak dikenal' });
+
+    if (toolName === 'bandingkan_periode') {
+      const res = await axios.get(`${dsApiUrl}/bandingkan`, {
+        params: { periode: args.periode || 'bulan', days: args.days_back },
+        timeout: 15000,
+      });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'prediksi_pendapatan') {
+      const res = await axios.get(`${dsApiUrl}/forecast`, {
+        params: { horizon: args.horizon_hari || 14 },
+        timeout: 15000,
+      });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'deteksi_anomali') {
+      const res = await axios.get(`${dsApiUrl}/anomali`, {
+        params: { top: args.top || 10, days: args.days_back },
+        timeout: 15000,
+      });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'skor_kesehatan_bisnis') {
+      const res = await axios.get(`${dsApiUrl}/kesehatan`, { timeout: 15000 });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'analisis_break_even') {
+      const res = await axios.get(`${dsApiUrl}/breakeven`, { timeout: 15000 });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'kinerja_karyawan') {
+      const res = await axios.get(`${dsApiUrl}/karyawan`, { timeout: 15000 });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'analisis_kategori') {
+      const res = await axios.get(`${dsApiUrl}/kategori`, {
+        params: { nama: args.nama },
+        timeout: 15000,
+      });
+      return JSON.stringify(res.data);
+    }
+
+    if (toolName === 'cari_transaksi') {
+      const res = await axios.get(`${dsApiUrl}/cari`, {
+        params: {
+          days: args.days_back,
+          kategori: args.kategori,
+          channel: args.channel,
+          user: args.user,
+          tipe: args.tipe || 'semua',
+          min_nominal: args.min_nominal,
+          max_nominal: args.max_nominal,
+          urut: args.urut,
+          limit: args.limit || 10,
+        },
+        timeout: 15000,
+      });
+      return JSON.stringify(res.data);
+    }
+
+    return JSON.stringify({ error: `Tool '${toolName}' tidak dikenal.` });
   } catch (error: any) {
-    console.error('Tool Error:', error.message);
+    console.error('Tool Error:', toolName, error?.message || error);
     return JSON.stringify({ error: 'Gagal mengambil data dari AI Engine.' });
   }
 }
 
-// 3. Agent loop versi Claude
+// ==========================================
+// 4. AGENT LOOP CLAUDE
+// ==========================================
 async function runAgent(
   history: { role: 'user' | 'assistant'; content: string }[],
   message: string,
   dsApiUrl: string,
   systemPrompt: string,
-  maxRounds = 3
+  maxRounds = 5
 ): Promise<string> {
   const messages: Anthropic.MessageParam[] = [];
 
@@ -208,48 +349,50 @@ async function runAgent(
   for (let round = 1; round <= maxRounds; round++) {
     const response = await anthropic.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 4096,
+      max_tokens: MAX_TOKENS,
       system: systemPrompt,
       tools,
       messages,
     });
 
-    console.log(`🤖 [Claude] round=${round} stop_reason=${response.stop_reason}`);
+    const toolUses = response.content.filter((b: any) => b.type === 'tool_use');
+    console.log(`🤖 [Claude] round=${round} stop_reason=${response.stop_reason} tools=${toolUses.map((t: any) => t.name).join(', ') || '-'}`);
 
-    if (response.stop_reason === 'tool_use') {
-      const toolUses = response.content.filter((b: any) => b.type === 'tool_use');
-      console.log(`🤖 [Claude] minta tool: ${toolUses.map((t: any) => t.name).join(', ')}`);
-
-      messages.push({ role: 'assistant', content: response.content });
-
-      const toolResults: Anthropic.ToolResultBlockParam[] = [];
-      for (const tu of toolUses as any[]) {
-        const raw = await executeTool(tu.name, (tu.input as any) || {}, dsApiUrl);
-        let parsed: any;
-        try { parsed = JSON.parse(raw); } catch { parsed = { result: raw }; }
-        toolResults.push({
-          type: 'tool_result',
-          tool_use_id: tu.id,
-          content: JSON.stringify(parsed),
-        });
-      }
-
-      messages.push({ role: 'user', content: toolResults });
-      continue;
+    if (toolUses.length === 0) {
+      const text = response.content
+        .filter((b: any) => b.type === 'text')
+        .map((b: any) => b.text)
+        .join('')
+        .trim();
+      return text || 'Maaf, aku belum bisa menjawab itu. Coba tanyakan dengan cara lain ya.';
     }
 
-    const text = response.content
-      .filter((b: any) => b.type === 'text')
-      .map((b: any) => b.text)
-      .join('');
+    messages.push({ role: 'assistant', content: response.content });
 
-    return text || 'Maaf, aku belum bisa menjawab itu. Coba tanyakan dengan cara lain ya.';
+    const toolResults: Anthropic.ToolResultBlockParam[] = await Promise.all(
+      toolUses.map(async (tu: any) => {
+        const raw = await executeTool(tu.name, (tu.input as any) || {}, dsApiUrl);
+        let content = raw;
+        if (typeof raw !== 'string') {
+          try { content = JSON.stringify(raw); } catch { content = String(raw); }
+        }
+        return {
+          type: 'tool_result',
+          tool_use_id: tu.id,
+          content,
+        };
+      })
+    );
+
+    messages.push({ role: 'user', content: toolResults });
   }
 
-  return 'Maaf, aku butuh terlalu banyak langkah untuk menjawab ini.';
+  return 'Maaf, aku butuh terlalu banyak langkah untuk menjawab ini. Coba pecah pertanyaannya jadi lebih spesifik ya 🙏';
 }
 
-// 4. Endpoint POST
+// ==========================================
+// 5. ENDPOINT POST
+// ==========================================
 export async function POST(request: Request) {
   const auth = verifyToken(request);
   if (auth.error) return NextResponse.json({ message: auth.error }, { status: auth.status });
@@ -261,40 +404,67 @@ export async function POST(request: Request) {
     const protocol = host?.includes('localhost') || host?.includes('127.0.0.1') ? 'http' : 'https';
     const DS_API_URL = process.env.DS_API_URL || `${protocol}://${host}/api/py`;
 
+    // Simpan pesan user
     await dbPool.query('INSERT INTO chat_messages (session_id, role, content) VALUES (?, "user", ?)', [sessionId, message]);
 
+    // Ambil history
     const [history]: any = await dbPool.query(
       'SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY created_at ASC',
       [sessionId]
     );
 
-    const JSON_FILE = path.join(os.tmpdir(), 'insights.json');
+    // Ambil data bisnis dari FastAPI /insights
     let dataBisnis = 'Belum ada data analisis.';
-    if (fs.existsSync(JSON_FILE)) {
-      const json = JSON.parse(fs.readFileSync(JSON_FILE, 'utf-8'));
-      dataBisnis = json.rag_text || 'Data analisis tersedia.';
+    try {
+      const insRes = await axios.get(`${DS_API_URL}/insights`, { timeout: 30000 });
+      if (insRes.data?.rag_text) {
+        dataBisnis = insRes.data.rag_text;
+      }
+    } catch (e: any) {
+      console.error('Gagal ambil insights dari FastAPI:', e?.message || e);
     }
 
-    const systemPrompt = `Kamu adalah "Asisten Bisnis Dorokdok". Panggil user dengan sebutan: "${userName || 'Bos'}".
+    // System prompt hasil migrasi chatController.js (pintar + guardrails ketat)
+    const systemPrompt = `Kamu adalah "Asisten Bisnis Dorokdok". Kamu adalah Konsultan Bisnis UMKM yang sangat jenius, sekaligus teman ngobrol yang asik.
+
+Panggil user dengan sebutan: "${userName || 'Bos'}". 
+Gaya bahasa: Profesional, santai, kadang tegas.
 
 DATA BISNIS SAAT INI:
 ${dataBisnis}
 
-ATURAN PEMAKAIAN TOOL:
-- User minta ringkasan keuangan → panggil "get_keuangan_summary"
-- User minta produk terlaris → panggil "get_barang_terlaris"
-- User minta prediksi/forecast/proyeksi → panggil "prediksi_pendapatan"
-- User minta grafik/chart/diagram/donut/pareto dari data MASA LALU → panggil "buat_grafik"
+ATURAN KETAT (BACA DENGAN SANGAT TELITI):
+1. GUARDRAILS (MUTLAK): 
+   - Kamu HANYA boleh membahas seputar bisnis, keuangan, UMKM, makanan (Dorokdok), penjualan, pengeluaran, pemasukan, laba, produk/kategori, channel, karyawan, transaksi, dan strategi bisnis.
+   - JIKA USER BERTANYA DI LUAR TOPIK TERSEBUT (contoh: siapa presiden, politik, pengetahuan umum, sejarah, sains, gosip, cuaca, dll), TOLAK HALUS dan singkat. JANGAN menjawab isi pertanyaannya sama sekali walaupun kamu tahu.
+   - Contoh: "Maaf ${userName || 'Bos'}, saya hanya bisa membantu analisis bisnis dan keuangan Dorokdok. Ada yang ingin ditanyakan soal performa penjualan atau keuangan bisnis?"
 
-ATURAN MENAMPILKAN GRAFIK (WAJIB DIPATUHI):
-- Setelah tool "buat_grafik" mengembalikan hasil dengan status "sukses", KAMU WAJIB MENYALIN 100% PERSIS field "markdown" dari hasil tool ke dalam jawabanmu apa adanya (di baris tersendiri).
-- JANGAN mengubah URL di dalam markdown. JANGAN mengarang URL sendiri.
-- JANGAN gunakan URL gambar lama dari history chat.
-- Kalau tool mengembalikan status "data_kosong" atau "error", jelaskan apa adanya tanpa mengarang gambar.
+2. TOOLS PREDIKSI: 
+   - JIKA USER MEMINTA PREDIKSI/FORECAST/PROYEKSI (contoh: "prediksi 100 hari", "forecast 30 hari", "proyeksi minggu depan"), KAMU HANYA BOLEH DAN WAJIB memanggil tool "prediksi_pendapatan" dengan mengisi parameter "horizon_hari" sesuai permintaan user (maksimal 90). 
+   - DILARANG KERAS memanggil tool "buat_grafik" dengan jenis "forecast" atau "prediksi". Tool "buat_grafik" HANYA untuk grafik masa lalu (tren, gabungan, donut, pareto, dll).
+   - Jika user minta prediksi sekaligus grafik gabungan masa lalu, panggil KEDUA tool secara terpisah: "prediksi_pendapatan" dan "buat_grafik" (jenis gabungan).
 
-ATURAN LAIN:
-- Pakai HANYA angka dari DATA BISNIS atau hasil tool. Jangan mengarang angka.
-- Gunakan bahasa Indonesia yang ramah dan profesional.`;
+3. TOOLS GRAFIK MASA LALU: Jika user minta grafik tren, donut, pareto, atau gabungan dari data yang SUDAH TERJADI, barulah panggil tool "buat_grafik".
+
+4. GAMBAR/GRAFIK: 
+   - JIKA KAMU MEMANGGIL TOOL "buat_grafik", KAMU WAJIB MENYALIN 100% PERSIS field "markdown" dari hasil tool tersebut ke dalam jawabanmu di baris tersendiri. 
+   - DILARANG KERAS MENGARANG URL GAMBAR SENDIRI.
+   - JANGAN PERNAH menggunakan URL statis seperti "forecast_all.png" atau "trend_all.png" KECUALI user secara spesifik memintanya dengan kata "all-time" atau "keseluruhan".
+   - Gunakan angka di "ringkasan_data" atau hasil tool untuk analisis teksmu.
+   - CATATAN RIWAYAT: Database hanya menyimpan teks jawaban akhir (tanpa log tool_use). Jadi jika di riwayat chat sebelumnya sudah ada gambar/URL grafik atau angka dari sistem, ANGGAP ITU SAH dan JANGAN PERNAH mengoreksi atau meragukan jawaban sebelumnya dengan alasan "tidak melihat tool call di riwayat".
+
+5. TOOLS LAIN:
+   - Ringkasan total keuangan -> "get_keuangan_summary"
+   - Produk/kategori terlaris -> "get_barang_terlaris"
+   - Karyawan paling rajin -> "get_top_karyawan" atau ranking lengkap -> "kinerja_karyawan"
+   - Bandingkan periode -> "bandingkan_periode"
+   - Cari transaksi janggal/outlier -> "deteksi_anomali"
+   - Kesehatan bisnis -> "skor_kesehatan_bisnis"
+   - Titik impas -> "analisis_break_even"
+   - Detail 1 kategori -> "analisis_kategori"
+   - Cari daftar transaksi -> "cari_transaksi"
+
+6. DATA: Pakai HANYA angka dari DATA BISNIS atau hasil tool, jangan mengarang. Jika hasil tool berstatus "data_kosong", "data_kurang", atau "error", jelaskan apa adanya.`;
 
     const formattedHistory = history.slice(0, -1).map((h: any) => ({
       role: (h.role === 'user' ? 'user' : 'assistant') as 'user' | 'assistant',
@@ -303,8 +473,10 @@ ATURAN LAIN:
 
     const aiResponse = await runAgent(formattedHistory, message, DS_API_URL, systemPrompt);
 
+    // Simpan balasan AI
     await dbPool.query('INSERT INTO chat_messages (session_id, role, content) VALUES (?, "assistant", ?)', [sessionId, aiResponse]);
 
+    // Update judul sesi
     const [sessions]: any = await dbPool.query('SELECT title FROM chat_sessions WHERE id = ?', [sessionId]);
     if (sessions[0]?.title === 'Percakapan Baru') {
       const autoTitle = message.split(' ').slice(0, 5).join(' ') + '...';
