@@ -28,6 +28,8 @@ def get_insights():
 
 @app.get("/api/py/grafik")
 def get_grafik(jenis: str, days: int = None, kategori: str = None, channel: str = None, tipe: str = None, horizon: int = None):
+    if jenis not in ds.ALL_JENIS:
+        return {'status': 'error', 'pesan': f"jenis tidak dikenal. Pilihan: {ds.ALL_JENIS}"}
     ctx = ds.make_ctx()
     args = ds.chart_args(days=days, kategori=kategori, channel=channel, tipe=tipe or 'semua', horizon=horizon or 14)
     return ds.render_chart(ctx, args, jenis)
@@ -78,3 +80,13 @@ def get_cari(days: int = None, kategori: str = None, channel: str = None, user: 
     args.urut = urut or 'terbesar'
     args.limit = limit
     return ds.cari(ctx, args)
+
+@app.get("/api/py/debug")
+def get_debug():
+    return {
+        "base_dir": ds.BASE_DIR,
+        "writable_dir": ds.WRITABLE_DIR,
+        "csv_path": ds.CSV_PATH,
+        "csv_exists": os.path.exists(ds.CSV_PATH),
+        "is_vercel": ds.IS_VERCEL,
+    }

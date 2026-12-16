@@ -29,11 +29,15 @@ import tempfile # <--- TAMBAHKAN INI
 # ----------------------------------------------------------------------------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# UBAH MENJADI SEPERTI INI:
-TMP_DIR = tempfile.gettempdir()
-CSV_PATH = os.environ.get('DS_CSV', os.path.join(TMP_DIR, 'transactions.csv'))
-OUT_PATH = os.path.join(TMP_DIR, 'insights.json')
-CLEAN_PATH = os.path.join(TMP_DIR, 'transactions_clean.csv')
+# Deteksi Vercel (serverless = read-only fs, hanya /tmp yang writable)
+IS_VERCEL = os.environ.get('VERCEL') == '1'
+WRITABLE_DIR = tempfile.gettempdir() if IS_VERCEL else BASE_DIR
+
+# CSV_PATH HARUS di BASE_DIR (file ikut ter-deploy, bukan di /tmp)
+CSV_PATH = os.environ.get('DS_CSV', os.path.join(BASE_DIR, 'transactions.csv'))
+# Output (tulis file) -> WRITABLE_DIR
+OUT_PATH = os.path.join(WRITABLE_DIR, 'insights.json')
+CLEAN_PATH = os.path.join(WRITABLE_DIR, 'transactions_clean.csv')
 
 HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
 BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus',
@@ -1017,6 +1021,9 @@ def save_fig(fig, filename=None):
 
 
 def render_chart(ctx, a, jenis, filename=None, days_override=None):
+    if jenis not in CHARTS and jenis != 'dashboard':
+        return {'status': 'error',
+                'pesan': f"jenis '{jenis}' tidak dikenal. Pilihan: {ALL_JENIS}"}
     if days_override:
         a = SimpleNamespace(**{**vars(a), 'days': days_override})
     if jenis == 'dashboard':
@@ -1028,12 +1035,12 @@ def render_chart(ctx, a, jenis, filename=None, days_override=None):
                 'pesan': f"Tidak ada transaksi pada periode yang diminta (data terakhir: {str(ctx.last_data)[:10]}). Coba rentang hari lebih panjang."}
     fig, axs = plt.subplots(1, ncols, figsize=size) if ncols > 1 else plt.subplots(figsize=size)
     ringkasan = fn(axs, S)
-    
+
     # --- VERCEL CHANGE ---
     b64_img = save_fig(fig)
-    url = f"data:image/png;base64,{b64_img}" 
+    url = f"data:image/png;base64,{b64_img}"
     # ---------------------
-    
+
     judul = f"Grafik {jenis.replace('_', ' ').title()}"
     if isinstance(ringkasan, dict):
         ringkasan.pop('_arrays', None)
@@ -1068,12 +1075,12 @@ def render_dashboard(ctx, a, filename=None):
         if fn is d_kategori:
             pass
     fig.suptitle(f"Dashboard Bisnis Dorokdok ({str(S0.start)[:10]} s/d {str(S0.end)[:10]})", fontsize=14, fontweight='bold')
-    
+
     # --- VERCEL CHANGE ---
     b64_img = save_fig(fig)
     url = f"data:image/png;base64,{b64_img}"
     # ---------------------
-    
+
     return {'status': 'sukses', 'jenis': 'dashboard', 'judul': 'Dashboard Bisnis', 'url': url, 'markdown': f"![Dashboard Bisnis]({url})",
             'periode': {'dari': str(S0.start)[:10], 'sampai': str(S0.end)[:10], 'hari': S0.days},
             'ringkasan_data': {**m, 'skor_kesehatan': hs['skor'], 'grade': hs['grade']}}
@@ -1096,7 +1103,12 @@ def chart_preprocessing(ctx, filename='preprocessing_all.png'):
     axs[1].set_xticklabels(cols, rotation=30, ha='right')
     axs[1].legend()
     axs[1].set_title('Missing Value: Sebelum vs Sesudah')
-    save_fig(fig, filename)
+    # Simpan ke WRITABLE_DIR (aman di Vercel, tidak kena read-only fs)
+    os.makedirs(WRITABLE_DIR, exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(os.path.join(WRITABLE_DIR, filename),
+                bbox_inches='tight', facecolor='white')
+    plt.close(fig)
 
 
 # ----------------------------------------------------------------------------
@@ -1267,6 +1279,7 @@ def chart_args(**kw):
 
 
 def run_dashboard(ctx):
+    os.makedirs(WRITABLE_DIR, exist_ok=True)
     ins = build_insights(ctx)
     with open(OUT_PATH, 'w', encoding='utf-8') as fh:
         json.dump(ins, fh, indent=2, ensure_ascii=False, default=_jd)
