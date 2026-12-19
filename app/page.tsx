@@ -60,6 +60,7 @@ export default function Login() {
             </div>
 
             {/* 2. POPUP INFORMASI MODERN */}
+          
             <AnimatePresence>
                 {showNotice && !isLoading && (
                     <motion.div 
@@ -88,24 +89,56 @@ export default function Login() {
                                 <p>
                                     Halo Pengunjung! Selamat datang di <strong>Preview Migrasi Proyek</strong>.
                                 </p>
+
                                 <p>
-                                    Harap diperhatikan bahwa ini adalah hasil <strong>migrasi ke Next.js</strong> yang di-*deploy* melalui Vercel. Ini <strong>bukan source code asli</strong> dari proyek tim kami.
+                                    Harap diperhatikan bahwa ini adalah hasil 
+                                    <strong> migrasi ke Next.js</strong> yang di-deploy 
+                                    melalui Vercel. Ini <strong>bukan source code asli</strong> 
+                                    dari proyek tim kami.
                                 </p>
+
                                 <p>
-                                    Karena batasan lingkungan Vercel (Serverless), beberapa fitur berat seperti <em>AI Engine</em>, <em>Data Science</em>, dan <em>Generate Grafik</em> mungkin akan mengalami <strong>Timeout (Gagal)</strong>. 
+                                    Karena batasan lingkungan Vercel (Serverless), 
+                                    beberapa fitur seperti <em>Generate Insight Data Science</em> 
+                                    mungkin akan mengalami <strong>Timeout (Gagal)</strong>.
                                 </p>
+
+                                {/* AKUN DEMO */}
+                                <div className="demo-account">
+                                    <h3>🔐 Akun Login Demo</h3>
+
+                                    <div className="demo-account-item">
+                                        <strong>Administrator</strong>
+                                        <p>Email: fajar@dorokdok.com</p>
+                                        <p>Password: password123</p>
+                                    </div>
+
+                                    <div className="demo-account-item">
+                                        <strong>Karyawan</strong>
+                                        <p>Email: budi@dorokdok.com</p>
+                                        <p>Password: password123</p>
+                                    </div>
+                                </div>
+
                                 <p className="notice-highlight">
-                                    Aplikasi ini disiapkan sebagai <strong>sample UI/UX</strong> untuk keperluan penilaian. Untuk pengalaman penuh, kami sangat menyarankan Anda menjalankan versi *original* proyek tersebut.
+                                    Aplikasi ini disiapkan sebagai <strong>sample UI/UX</strong> 
+                                    untuk keperluan penilaian. Untuk pengalaman penuh, 
+                                    kami sangat menyarankan Anda menjalankan versi 
+                                    <strong> original</strong> proyek tersebut.
                                 </p>
                             </div>
                             
-                            <button className="notice-btn" onClick={() => setShowNotice(false)}>
+                            <button 
+                                className="notice-btn" 
+                                onClick={() => setShowNotice(false)}
+                            >
                                 Saya Mengerti
                             </button>
                         </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>
+
 
             {/* 3. HALAMAN LOGIN UTAMA */}
             <div className="login-page">
